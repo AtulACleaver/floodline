@@ -2,201 +2,159 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>FloodLine</title>
-<link rel="stylesheet" href="styles.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodLine Simulator</title>
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
-<div class="fl">
-<header class="fl-header">
-  <div class="fl-brand-wrap"><span class="fl-brand">FloodLine</span></div>
-  <span id="clock" class="fl-clock">14:12</span>
-</header>
-<main class="fl-main">
-
-<section class="fl-panel fl-stepbar">
-  <div class="fl-stepbar-top">
-    <div id="step-heading" class="fl-step-title">EXAMPLE RUN · STEP 1 OF 4</div>
-    <div class="fl-btn-row">
-      <button type="button" id="btn-restart" class="fl-btn-ghost">Restart</button>
-      <button type="button" id="btn-back" class="fl-btn-ghost">Back</button>
-      <button type="button" id="btn-next" class="fl-btn-primary">Next step</button>
+<header class="site-header">
+  <div class="shell header-inner">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 8c3 0 3-3 6-3s3 3 6 3 3-3 6-3M3 15c3 0 3-3 6-3s3 3 6 3 3-3 6-3"></path>
+      </svg>
+      FloodLine
     </div>
+
+    <span id="scenario-name">Cyclone Fani</span><small class="badge">Simulation</small>
+    <button id="edit">Edit scenario</button>
   </div>
-  <div id="step-buttons" class="fl-steps-grid"></div>
-  <div id="step-help" style="font-size: 15px; color: var(--muted);"></div>
-</section>
+</header>
+<main class="shell">
+  <p id="snapshot-status" class="panel snapshot-status" role="status" hidden></p>
 
-<section id="alert-box" class="fl-alert">
-  <div style="flex: 1 1 600px;">
-    <div id="alert-title" class="fl-alert-title"></div>
-    <div id="alert-sub"></div>
-  </div>
-  <div id="alert-action"></div>
-</section>
+  <div class="workspace">
+    <section class="panel map-panel" aria-labelledby="map-heading">
+      <div class="panel-heading map-heading">
+        <h2 id="map-heading">Puri Coast</h2>
+        <div class="map-links">
+          <label class="layer-control"><input id="flood-layer" type="checkbox" checked> Flood extent</label>
+          <a id="historical-source" href="https://mapping.emergency.copernicus.eu/activations/EMSR357/" target="_blank" rel="noopener">Fani source</a>
+        </div>
+      </div>
+      <ul class="map-legend" aria-label="Map legend">
+        <li><i class="legend-flood"></i> Simulated flood area</li>
+        <li><i class="legend-risk"></i> High flood risk</li>
+        <li><i class="legend-closed" aria-hidden="true">×</i> Closed road</li>
+        <li><i class="legend-route"></i> Team route</li>
+        <li><i class="legend-team"></i> Team</li>
+        <li><i class="legend-call"></i> Rescue call</li>
+      </ul>
+      <div class="map-wrap">
+        <svg id="map" viewBox="0 35 1000 570" aria-label="Puri coast road map">
+          <defs>
+            <pattern id="flood-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+              <rect width="10" height="10" fill="#235372"></rect>
+              <path d="M0 0v10" stroke="#518caf" stroke-width="2"></path>
+            </pattern>
+          </defs>
+          <rect width="1000" height="640" fill="#202b30"></rect>
+          <path d="M0 610 C120 590 260 570 360 545 C470 515 560 470 650 440 C760 400 860 360 1000 300 L1000 640 L0 640 Z" fill="#142737"></path>
+          <path d="M0 468 C60 448 140 468 170 518 C190 558 120 592 0 598 Z" fill="#142737"></path>
+          <g fill="none" stroke="#355468" stroke-width="2" aria-hidden="true">
+            <path d="M250 110 C260 220 300 300 280 380 C260 440 200 470 165 500"></path>
+            <path d="M330 120 C380 220 430 280 520 330 C590 370 620 400 640 438"></path>
+          </g>
+          <g class="water-labels" aria-hidden="true">
+            <text x="772" y="540">Bay of Bengal</text>
+            <text x="23" y="526">Chilika Lake</text>
+          </g>
+          <g id="map-flood" pointer-events="none" aria-hidden="true"></g>
+          <g id="map-roads"></g>
+          <g id="map-routes" pointer-events="none" aria-hidden="true"></g>
+          <g id="map-places" pointer-events="none" aria-hidden="true"></g>
+          <g id="map-calls" pointer-events="none" aria-hidden="true"></g>
+          <g id="map-teams" pointer-events="none" aria-hidden="true"></g>
+        </svg>
+      </div>
+      <div id="road-readout" class="road-readout"></div>
+    </section>
 
-<section id="kpis" class="fl-kpis"></section>
 
-<div class="fl-map-row">
-  <section class="fl-map-box">
-    <svg viewBox="0 0 1000 640" style="display: block; width: 100%; height: auto;" role="img" aria-label="Map of the Puri coast: Brahmagiri road closed, Marine Drive probably flooded, three teams on their routes, six numbered calls">
-      <defs>
-        <pattern id="mapflood" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="9" stroke="#2F4E7C" stroke-width="2.2"></line>
-        </pattern>
-      </defs>
-      <rect x="0" y="0" width="1000" height="640" fill="#1B2029"></rect>
-      <path d="M0 560 C140 535 290 505 400 470 C510 440 610 392 720 352 C820 316 910 282 1000 244 L1000 640 L0 640 Z" fill="url(#mapflood)" opacity="0.6"></path>
-      <path d="M250 110 C260 220 300 300 280 380 C260 440 200 470 165 500" fill="none" stroke="url(#mapflood)" stroke-width="46" opacity="0.5" stroke-linecap="round"></path>
-      <path d="M330 120 C380 220 430 280 520 330 C590 370 620 400 640 438" fill="none" stroke="url(#mapflood)" stroke-width="46" opacity="0.5" stroke-linecap="round"></path>
-      <path d="M0 610 C120 590 260 570 360 545 C470 515 560 470 650 440 C760 400 860 360 1000 300 L1000 640 L0 640 Z" fill="#0E1E30"></path>
-      <path d="M0 468 C60 448 140 468 170 518 C190 558 120 592 0 598 Z" fill="#0E1E30"></path>
-      <path d="M250 110 C260 220 300 300 280 380 C260 440 200 470 165 500" fill="none" stroke="#3A6698" stroke-width="3"></path>
-      <path d="M330 120 C380 220 430 280 520 330 C590 370 620 400 640 438" fill="none" stroke="#3A6698" stroke-width="3"></path>
-      <text x="760" y="575" font-family="Barlow" font-size="17" font-style="italic" fill="#7FA0C8">Bay of Bengal</text>
-      <text x="22" y="540" font-family="Barlow" font-size="14" font-style="italic" fill="#7FA0C8">Chilika Lake</text>
-      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#2B323D" stroke-width="9">
-        <path d="M150 70 L290 200 L350 360 L450 500"></path>
-        <path d="M290 200 L560 210 L660 280 L820 340"></path>
-        <path d="M450 500 C530 470 600 440 650 420 C720 395 770 370 820 340"></path>
-        <path d="M660 280 L650 420"></path>
-        <path d="M450 500 C380 520 300 530 240 520"></path>
-        <path d="M350 360 L240 520"></path>
-      </g>
-      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#3D4654" stroke-width="5">
-        <path d="M150 70 L290 200 L350 360 L450 500"></path>
-        <path d="M290 200 L560 210 L660 280 L820 340"></path>
-        <path d="M450 500 C530 470 600 440 650 420 C720 395 770 370 820 340"></path>
-        <path d="M660 280 L650 420"></path>
-        <path d="M450 500 C380 520 300 530 240 520"></path>
-        <path d="M350 360 L240 520"></path>
-      </g>
-      <g id="map-md-high" style="display:none;">
-        <path d="M650 420 C720 395 770 370 820 340" fill="none" stroke="#60A5FA" stroke-width="5" stroke-dasharray="10 7" stroke-linecap="round"></path>
-        <text id="map-md-label" x="720" y="422" font-family="Barlow" font-size="15" font-weight="600" fill="#60A5FA">56% flooded</text>
-      </g>
-      <g id="map-closed" style="display:none;">
-        <path d="M450 500 C380 520 300 530 240 520" fill="none" stroke="#FB923C" stroke-width="5" stroke-dasharray="10 7"></path>
-        <text id="map-closed-label" x="296" y="566" font-family="Barlow" font-size="15" font-weight="600" fill="#FB923C">Closed 14:20</text>
-        <text id="map-sat-label" x="288" y="430" text-anchor="end" stroke="#1B2029" stroke-width="5" paint-order="stroke" font-family="Barlow" font-size="14" font-weight="600" fill="#FACC15">22% · no report 40 min</text>
-      </g>
-      <g fill="none" stroke="#F2F2F2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <path id="map-route-boat-closed" style="display:none;" d="M450 500 L350 360 L240 520 L215 540"></path>
-        <path id="map-route-boat-open" d="M450 500 C380 520 300 530 240 520 L215 540"></path>
-        <path d="M290 200 L350 360"></path>
-        <path id="map-route-c-inland" style="display:none;" d="M820 340 L660 280 L650 420"></path>
-        <path id="map-route-c-coastal" d="M820 340 C770 370 720 395 650 420"></path>
-      </g>
-      <g font-family="Barlow" font-size="15" font-weight="600" fill="#D8DCE2" stroke="#1B2029" stroke-width="4" paint-order="stroke">
-        <circle cx="150" cy="70" r="5" fill="#D8DCE2"></circle><text x="164" y="66">Bhubaneswar</text>
-        <circle cx="560" cy="210" r="4" fill="#D8DCE2"></circle><text x="548" y="194">Nimapada</text>
-        <circle cx="660" cy="280" r="4" fill="#D8DCE2"></circle><text x="676" y="272">Gop</text>
-        <text x="372" y="352">Satyabadi</text><text x="232" y="498" text-anchor="end">Brahmagiri</text>
-        <text x="466" y="528">Puri</text><text x="836" y="320">Konark</text><text x="300" y="186">Pipili</text><text x="596" y="452">Ramchandi</text>
-      </g>
-      <g font-family="Barlow" font-size="12" font-weight="600">
-        <rect x="408" y="434" width="82" height="24" rx="12" fill="#F2F2F2"></rect><text x="420" y="451" fill="#111111">Boat team</text>
-        <rect x="236" y="216" width="64" height="24" rx="12" fill="#F2F2F2"></rect><text x="245" y="232" fill="#111111">Team B</text>
-        <rect x="830" y="350" width="64" height="24" rx="12" fill="#F2F2F2"></rect><text x="839" y="366" fill="#111111">Team C</text>
-        <rect x="444" y="494" width="12" height="12" fill="#F2F2F2"></rect><rect x="284" y="194" width="12" height="12" fill="#F2F2F2"></rect><rect x="814" y="334" width="12" height="12" fill="#F2F2F2"></rect>
-      </g>
-      <g font-family="Barlow" font-size="13" font-weight="700">
-        <circle cx="215" cy="540" r="12" fill="#DC2626"></circle><text x="211" y="545" fill="#FFFFFF">1</text>
-        <circle cx="350" cy="360" r="12" fill="#DC2626"></circle><text x="346" y="365" fill="#FFFFFF">2</text>
-        <circle cx="650" cy="420" r="12" fill="#DC2626"></circle><text x="646" y="425" fill="#FFFFFF">3</text>
-        <circle cx="660" cy="250" r="12" fill="#EAB308"></circle><text x="656" y="255" fill="#111111">4</text>
-        <circle cx="560" cy="236" r="12" fill="#EAB308"></circle><text x="556" y="241" fill="#111111">5</text>
-        <circle cx="220" cy="135" r="12" fill="#16A34A"></circle><text x="216" y="140" fill="#FFFFFF">6</text>
-      </g>
-    </svg>
-  </section>
-  <aside class="fl-margins-col">
-    <div class="fl-section-title">CALLS BY MARGIN</div>
-    <div id="calls-by-margin" class="fl-section-col"></div>
-  </aside>
+<aside>
+<div id="metrics"></div>
+<nav aria-label="Run details"><button data-view="overview">Overview</button><button data-view="queue">Calls</button><button data-view="history">History</button></nav>
+<div id="overview"><div id="watch"></div>
+    <section class="panel" aria-labelledby="teams-heading">
+      <div class="panel-heading"><h2 id="teams-heading">Rescue teams</h2><span id="team-summary" class="section-stat"></span></div>
+      <ul id="team-cards" class="team-cards"></ul>
+    </section>
+
 </div>
+<div id="queue" hidden><div id="choices"></div><div id="details"></div><button id="expand">Full rescue table</button></div>
+<div id="history" hidden>
+    <section class="panel" aria-labelledby="decision-heading">
+      <div class="panel-heading"><h2 id="decision-heading">What changed</h2></div>
+      <ol id="decision-log" class="decision-log"></ol>
+    </section>
 
-<section class="fl-section-col">
-  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px;">
-    <div class="fl-section-title">RADIO CARDS</div>
-    <div id="dispatch-all-wrap"></div>
-  </div>
-  <div id="radio-cards" class="fl-radio-grid"></div>
-</section>
+</div></aside></div>
+  <section id="timeline-panel" class="panel timeline" aria-label="Simulation timeline">
+    <div class="timeline-top">
+      <div class="clock-group"><time id="clock" class="clock">14:12</time><span id="run-status">Ready to start</span></div>
+      <div class="playback-controls">
+        <button id="play" type="button" disabled>Play</button>
+        <button id="next">Next event</button><button id="skip" type="button" disabled>+10 min</button>
+        <label for="speed">Speed</label>
+        <select id="speed">
+          <option value="15">15×</option><option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option>
+        </select>
+      </div>
+    </div>
+    <div class="timeline-track">
+      <input id="scrubber" type="range" min="0" max="70" value="0" step="1" aria-label="Simulation minute" disabled>
+      <div id="timeline-markers" class="timeline-markers"></div>
+    </div>
+    <div class="timeline-scale"><span>Start</span><span id="elapsed">0 / 70 min</span><span id="end-label">+70 min</span></div>
+    <div id="latest-decision" class="latest-decision" hidden></div>
+  </section>
 
-<section class="fl-section-col">
-  <div class="fl-section-title">ALL CALLS</div>
-  <div style="overflow-x: auto;">
-    <table class="bt" style="min-width: 1200px;">
-      <thead><tr>
-        <th scope="col" style="width: 4%;">#</th>
-        <th scope="col" style="width: 17%;">Location</th>
-        <th scope="col" style="width: 7%; text-align: right;">People</th>
-        <th scope="col" style="width: 7%;">Level</th>
-        <th scope="col" style="width: 10%;">Needs</th>
-        <th scope="col" style="width: 7%; text-align: right;">Called at</th>
-        <th scope="col" style="width: 7%; text-align: right;">Waiting</th>
-        <th scope="col" style="width: 8%; text-align: right;">Target by</th>
-        <th scope="col" style="width: 10%;">Team</th>
-        <th scope="col" style="width: 7%; text-align: right;">Travel</th>
-        <th scope="col" style="width: 7%; text-align: right;">Arrives</th>
-        <th scope="col" style="width: 9%; text-align: right;">Margin</th>
-      </tr></thead>
-      <tbody id="all-calls-body"></tbody>
-    </table>
-  </div>
-  <div style="font-size: 13px; color: var(--muted);">Target windows: red 60 min, yellow 3 h, green 6 h from the time of the call. Margin = target time minus arrival time. Under 15 min shows yellow.</div>
-</section>
+<dialog id="editor"><form method="dialog"><button>Close</button></form>
+  <section id="scenario-setup" class="setup" aria-labelledby="scenario-heading">
+    <h1 id="scenario-heading">Edit scenario</h1>
+    <div class="setup-controls">
+      <fieldset class="scenario-picker">
+        <legend>Choose a scenario</legend>
+        <div class="scenario-options">
+          <label><input type="radio" name="scenario" value="fani" checked><span>Cyclone Fani <small>May 2019</small></span></label>
+          <label><input type="radio" name="scenario" value="custom"><span>Custom</span></label>
+        </div>
+      </fieldset>
+      <label class="field duration-field" for="duration">Run length <span class="input-unit"><input id="duration" type="number" min="1" max="360" value="70" required><span>min</span></span></label>
+      <button id="start" class="primary" type="button">Start simulation</button>
+    </div>
+  </section>
 
-<section class="fl-section-col">
-  <div class="fl-section-title">TEAMS</div>
-  <div style="overflow-x: auto;">
-    <table class="bt" style="min-width: 1100px;">
-      <thead><tr>
-        <th scope="col" style="width: 10%;">Team</th>
-        <th scope="col" style="width: 10%;">Agency</th>
-        <th scope="col" style="width: 7%;">Base</th>
-        <th scope="col" style="width: 11%;">Capacity</th>
-        <th scope="col" style="width: 16%;">Going to</th>
-        <th scope="col" style="width: 8%; text-align: right;">Distance</th>
-        <th scope="col" style="width: 7%; text-align: right;">Travel</th>
-        <th scope="col" style="width: 7%; text-align: right;">Arrives</th>
-        <th scope="col" style="width: 10%;">Status</th>
-        <th scope="col" style="width: 14%;">Next</th>
-      </tr></thead>
-      <tbody id="teams-body"></tbody>
-    </table>
-  </div>
-</section>
+<p>Changes apply to the next run. Select a road on the map or choose one below.</p>
+    <section id="event-panel" class="panel event-panel" aria-labelledby="event-heading">
+      <div class="panel-heading"><h2 id="event-heading">Road events</h2></div>
+      <form id="event-form" class="event-form">
+        <label class="field" for="road-select">Road<select id="road-select" required></select></label>
+        <div class="event-fields">
+          <label class="field" for="event-type">Event<select id="event-type"><option value="flood">Report flooding</option><option value="clear">Report clear</option><option value="close">Close road</option></select></label>
+          <label class="field" for="event-minute">Minute<input id="event-minute" type="number" value="4" min="0" max="70" required></label>
+        </div>
+        <button class="secondary" type="submit">Add road event</button>
+      </form>
+      <p id="event-feedback" class="event-feedback" role="status"></p>
+      <div class="schedule">
+        <h3>Scheduled events</h3>
+        <ul id="schedule"></ul>
+      </div>
+    </section>
 
-<div class="fl-bottom-row">
-  <section class="fl-roads-col">
-    <div class="fl-section-title">ROADS IN USE</div>
-    <div style="overflow-x: auto;">
-      <table class="bt" style="min-width: 700px;">
-        <thead><tr>
-          <th scope="col" style="width: 29%;">Road</th>
-          <th scope="col" style="width: 9%; text-align: right;">Length</th>
-          <th scope="col" style="width: 11%; text-align: right;">Drive time</th>
-          <th scope="col" style="width: 13%; text-align: right;">Chance flooded</th>
-          <th scope="col" style="width: 19%;">Last report</th>
-          <th scope="col" style="width: 19%;">Action</th>
-        </tr></thead>
-        <tbody id="roads-body"></tbody>
+</dialog><dialog id="table"><form method="dialog"><button>Close</button></form>
+  <section class="panel calls-panel" aria-labelledby="calls-heading">
+    <div class="panel-heading"><h2 id="calls-heading">Rescue calls</h2><span id="call-summary" class="section-stat"></span></div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col">Call</th><th scope="col">Priority</th><th scope="col">Waiting</th><th scope="col">Assigned team</th><th scope="col">First arrival</th><th scope="col">Target</th></tr></thead>
+        <tbody id="call-rows"></tbody>
       </table>
     </div>
-    <div style="font-size: 13px; color: var(--muted);">Assumed speeds in heavy rain: 40 km/h on NH316, 20–36 km/h on district and village roads. 31 people reached since 12:00.</div>
   </section>
-
-  <aside class="fl-side-col">
-    <div class="fl-section-title">ROUTE CHOICE · TEAM C TO CALL 3</div>
-    <div id="route-choice" class="fl-route-box"></div>
-    <div class="fl-section-title" style="margin-top: 6px;">WHAT CHANGED</div>
-    <div id="event-log" class="fl-log-box"></div>
-  </aside>
-</div>
-
+</dialog>
 </main>
-</div>
-<script src="app.js"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

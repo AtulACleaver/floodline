@@ -1,1 +1,1 @@
-# FloodLine backend skeleton.
+# FloodLine backend package.

@@ -1,0 +1,15 @@
+{
+  "folders": [{"name": "FloodLine Frontend", "path": "."}],
+  "settings": {"git.openRepositoryInParentFolders": "never"},
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [{
+      "label": "FloodLine: Preview frontend",
+      "type": "process",
+      "command": "python3",
+      "args": ["-m", "http.server", "8092", "--bind", "127.0.0.1"],
+      "options": {"cwd": "${workspaceFolder:FloodLine Frontend}"},
+      "problemMatcher": []
+    }]
+  }
+}
